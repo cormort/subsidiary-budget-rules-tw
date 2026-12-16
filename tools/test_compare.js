@@ -1,0 +1,41 @@
+// 以「修正整理」中已查證的修正點次驗證兩年對照的比對結果：node tools/test_compare.js
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const C = require('../compare.js');
+const ROOT = path.join(__dirname, '..');
+const CN = '一二三四五六七八九';
+const num = s => { const [t, o] = s.includes('十') ? s.split('十') : ['', s]; return (s.includes('十') ? (t ? CN.indexOf(t) + 1 : 1) * 10 : 0) + (o ? CN.indexOf(o) + 1 : 0); };
+const load = id => {
+  const h = fs.readFileSync(path.join(ROOT, 'fulltext', id + '.html'), 'utf8').split('<div class="fulltext">')[1].split('</div>')[0];
+  const lines = [...h.matchAll(/<(h3|p)[^>]*>(.*?)<\/\1>/gs)].map(m => m[2].replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+  return C.parse(lines, id.startsWith('bianzhi'));
+};
+const changed = (a, b) => C.compare(load(a), load(b)).filter(r => !r.head && r.type !== 'same').map(r => num((r.b || r.a).no)).sort((x, y) => x - y);
+const range = s => s.split(',').flatMap(x => { const [p, q] = x.split('-').map(Number); return q ? Array.from({ length: q - p + 1 }, (_, i) => p + i) : [p]; });
+// 103：整理表原列 9,11,12,33,38,43，所述內容經比對條文實為下列點次
+const KNOWN = { 101: '9,11,21,24,25,39,41', 103: '9,11,14,25,36,37', 104: '9,11,13,36,40', 105: '3,6,8,9,11-17,20,21,24,25,28,31-33,35-38,40', 106: '11,37',
+  109: '2,8,10,12,26,33-35,37,40,41,43', 110: '4,7,8,10-27,29,30,33,35,37,39-41,43', 111: '4,10-12,14,19,22,24-26,39,44', 115: '12,13,16,26,37,40' };
+module.exports = { load, changed, range, KNOWN, num };
+if (require.main === module) {
+  let bad = 0;
+  for (const [y, s] of Object.entries(KNOWN)) {
+    const got = changed(`zhixing-${y - 1}`, `zhixing-${y}`), want = range(s);
+    const miss = want.filter(x => !got.includes(x)), extra = got.filter(x => !want.includes(x));
+    if (miss.length || extra.length) bad++;
+    console.log(y, `已查證 ${want.length} 點`, miss.length ? `漏 ${miss}` : '', extra.length ? `多 ${extra}` : '', miss.length || extra.length ? '' : '一致');
+  }
+  // 還原檢查：差異片段拼回去必須等於兩邊原文
+  for (const k of ['zhixing', 'bianzhi', 'gongtong', 'difang']) {
+    const ys = fs.readdirSync(path.join(ROOT, 'fulltext')).filter(f => f.startsWith(k + '-')).map(f => f.slice(0, -5)).sort();
+    for (let i = 1; i < ys.length; i++) {
+      const A = load(ys[i - 1]), B = load(ys[i]), rows = C.compare(A, B);
+      const side = s => rows.map(r => r[s]).filter(Boolean);
+      assert.deepStrictEqual(side('b'), B.units); assert.strictEqual(side('a').length, A.units.length);
+      for (const r of rows) {
+        const P = C.compareParas(r.a, r.b), txt = (p, s) => p.runs ? p.runs.map(x => x[s === 'a' ? 1 : 2]).join('') : p[s] || '';
+        for (const s of ['a', 'b']) if (r[s]) assert.strictEqual(P.map(p => txt(p, s)).join(''), r[s].paras.join(''));
+      }
+    }
+    console.log(k, ys.length, '份，相鄰年度比對皆可還原原文');
+  }
+  process.exitCode = bad ? 1 : 0;
+}

@@ -110,7 +110,7 @@ def build():
                     else "尚未取得全文：" + "、".join(map(str, missing)) + "年度")
         sec.append(f"<h2>{html.escape(m['name'])}（{lo}–{hi}年度）</h2>\n<p class=\"legend\">{html.escape(m['note'])}</p>\n"
                    f'<p class="years">{"".join(cells)}</p>\n<p>{miss_txt}灰色年度為尚未取得，取得後補上。</p>')
-    inner = "<h1>各年度原始條文</h1>\n<p>點年度看該年度全文。比對表中的年度也可直接點進來。</p>\n" + "\n".join(sec)
+    inner = "<h1>各年度原始條文</h1>\n<p>點年度看該年度全文。比對表中的年度也可直接點進來。要看兩個年度差在哪裡，請用<a href=\"../compare.html\">兩年對照</a>。</p>\n" + "\n".join(sec)
     (FT / "index.html").write_text(page("各年度原始條文｜附屬單位預算三規範", inner), encoding="utf-8")
     return have
 

@@ -3,6 +3,7 @@
 整理附屬單位預算執行要點（100–115年度）、中央政府總預算附屬單位預算編製辦法（101–116年度）、附屬單位預算共同項目編列作業規範（102–116年度）歷年修正。
 
 - 網頁：`index.html`（GitHub Pages）
+- 兩年對照：`compare.html`、`compare.js`（直接讀 `fulltext/*.html`，新增年度自動出現；以 `node tools/test_compare.js` 驗證）
 - 原始資料：`附屬單位預算三規範近15年修正整理.md`、`附屬單位預算三規範近15年修正整理.xlsx`
 - 各年度原始條文：`fulltext/`（純文字放在 `fulltext/txt/`，出處列在 `tools/fulltext_meta.json`）
 
