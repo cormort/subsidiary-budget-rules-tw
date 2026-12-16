@@ -65,7 +65,7 @@ def site_header(up, active):
         '<span class="brand-seal" aria-hidden="true">預</span>\n'
         '<span class="brand-text">\n'
         '<span class="brand-title">附屬單位預算三規範</span>\n'
-        '<span class="brand-sub">100–116年度修正與條文檢索</span>\n'
+        '<span class="brand-sub">歷年修正沿革與條文檢索</span>\n'
         '</span>\n'
         '</a>\n'
         f'<nav class="site-nav" aria-label="主導覽">\n{"".join(links)}\n</nav>\n'
@@ -226,17 +226,24 @@ SECTIONS = {  # h2 id prefix in index.html -> kind
     "三附屬單位預算共同項目編列作業規範": "gongtong",
 }
 
-HERO_EXTRA = """<div class="quick-cards">
-<a class="quick-card" href="controls.html"><span class="quick-card-title">管制性項目對照 <span>→</span></span><span class="quick-card-desc">用人、旅費、宣導、車輛與資本支出之編列標準與執行限制</span></a>
-<a class="quick-card" href="compare.html"><span class="quick-card-title">兩年條文對照 <span>→</span></span><span class="quick-card-desc">任選兩年度逐點並排比對，即時標示文字增刪與點次移動</span></a>
-<a class="quick-card" href="fulltext/index.html"><span class="quick-card-title">各年度原始條文 <span>→</span></span><span class="quick-card-desc">完整收錄 100–116 年度 54 份條文全文與純文字檔</span></a>
-</div>
-<div class="downloads"><span class="downloads-label">原始彙整下載</span><a href="附屬單位預算三規範近15年修正整理.md" download>Markdown (.md)</a><a href="附屬單位預算三規範近15年修正整理.xlsx" download>Excel (.xlsx)</a></div>"""
+def hero_extra(have):
+    lo = min(m["range"][0] for m in META.values())
+    hi = max(m["range"][1] for m in META.values())
+    total = sum(len(v) for v in have.values())
+    return (
+        '<div class="quick-cards">\n'
+        '<a class="quick-card" href="controls.html"><span class="quick-card-title">管制性項目對照 <span>→</span></span><span class="quick-card-desc">用人、旅費、宣導、車輛與資本支出之編列標準與執行限制</span></a>\n'
+        '<a class="quick-card" href="compare.html"><span class="quick-card-title">兩年條文對照 <span>→</span></span><span class="quick-card-desc">任選兩年度逐點並排比對，即時標示文字增刪與點次移動</span></a>\n'
+        f'<a class="quick-card" href="fulltext/index.html"><span class="quick-card-title">各年度原始條文 <span>→</span></span><span class="quick-card-desc">完整收錄 {lo}–{hi} 年度 {total} 份條文全文與純文字檔</span></a>\n'
+        '</div>\n'
+        '<div class="downloads"><span class="downloads-label">原始彙整下載</span><a href="附屬單位預算三規範近15年修正整理.md" download>Markdown (.md)</a><a href="附屬單位預算三規範近15年修正整理.xlsx" download>Excel (.xlsx)</a></div>'
+    )
 
 
 def link_index(have):
     p = ROOT / "index.html"
     doc = p.read_text(encoding="utf-8")
+    extra = hero_extra(have)
 
     # 將首頁開頭的 H1 與範圍資訊段包進編輯誌 Hero 卡片（具冪等性）
     if '<section class="hero-card">' not in doc:
@@ -246,7 +253,7 @@ def link_index(have):
                 '<section class="hero-card">\n'
                 '<span class="hero-kicker">15年法規沿革研究檔案</span>\n'
                 f'{m.group(1)}<p class="hero-meta">{m.group(2)}</p>\n'
-                f'{HERO_EXTRA}\n'
+                f'{extra}\n'
                 '</section>'
             ),
             doc,
