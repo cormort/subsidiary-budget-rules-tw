@@ -111,8 +111,10 @@ def build():
         miss_txt = ("全部年度均已收錄。" if not missing else
                     f"尚未取得全文：{missing[0]}–{missing[-1]}年度" if missing == list(range(missing[0], missing[-1] + 1))
                     else "尚未取得全文：" + "、".join(map(str, missing)) + "年度")
+        if missing:
+            miss_txt += "。灰色年度為尚未取得，取得後補上。"
         sec.append(f"<h2 id=\"{kind}\">{html.escape(m['name'])}（{lo}–{hi}年度）</h2>\n<p class=\"legend\">{html.escape(m['note'])}</p>\n"
-                   f'<p class="years">{"".join(cells)}</p>\n<p>{miss_txt}灰色年度為尚未取得，取得後補上。</p>')
+                   f'<p class="years">{"".join(cells)}</p>\n<p>{miss_txt}</p>')
     inner = "<h1>各年度原始條文</h1>\n<p>點年度看該年度全文。比對表中的年度也可直接點進來。要看兩個年度差在哪裡，請用<a href=\"../compare.html\">兩年對照</a>。</p>\n" + "\n".join(sec)
     doc = page("各年度原始條文｜附屬單位預算三規範", inner)
     names = json.dumps(list(TABS.values()), ensure_ascii=False)
