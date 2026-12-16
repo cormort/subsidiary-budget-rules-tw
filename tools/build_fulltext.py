@@ -81,7 +81,9 @@ def build():
         have[kind] = [y for y in range(lo, hi + 1) if (FT / "txt" / f"{kind}-{y}.txt").exists()]
         for i, y in enumerate(have[kind]):
             lines = lines_of((FT / "txt" / f"{kind}-{y}.txt").read_text(encoding="utf-8"))
-            title = f"{y}年度　{m['name']}（原始條文）"
+            new = m.get("renamed")  # official name changed from this year on
+            name = new["name"] if new and y >= new["from"] else m["name"]
+            title = f"{y}年度　{name}（原始條文）"
             link = src_link(kind, y)
             src = f'<a href="{html.escape(link)}">原始出處</a>' if link else "原始出處：使用者提供之主計總處檔案"
             prev = f'<a href="{kind}-{have[kind][i-1]}.html">‹ {have[kind][i-1]}年度</a>' if i else ""
