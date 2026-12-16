@@ -397,4 +397,216 @@
       });
     }
   }
+
+  // 6. 點次／條次滑鼠懸停 Tooltip（顯示完整條文預覽；支援內嵌資料、即時快取抓取與鍵盤聚焦）
+  (() => {
+    const tip = document.createElement('div');
+    tip.className = 'ref-tooltip';
+    tip.id = 'ref-tooltip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    tip.innerHTML = '<div class="ref-tooltip-head"><strong class="ref-tooltip-title"></strong><span class="ref-tooltip-hint"></span></div><div class="ref-tooltip-body"></div>';
+    document.body.append(tip);
+
+    const titleEl = tip.querySelector('.ref-tooltip-title');
+    const hintEl = tip.querySelector('.ref-tooltip-hint');
+    const bodyEl = tip.querySelector('.ref-tooltip-body');
+
+    // 載入內嵌條文摘錄（如 controls.html，0ms 離線可用）
+    const refData = new Map();
+    const embedded = document.getElementById('ref-data');
+    if (embedded) {
+      try {
+        for (const [k, v] of Object.entries(JSON.parse(embedded.textContent))) refData.set(k, v);
+      } catch {}
+    }
+
+    // 動態讀取並快取 fulltext/*.html（供 index.html 歷年修正表內嵌點次連結使用）
+    const docCache = new Map();
+    const RE_TOP_PT = /^[一二三四五六七八九十]+、/;
+    const loadRefLines = async (href, fallbackTitle) => {
+      if (refData.has(href)) return refData.get(href);
+      const [fileUrl, hash] = href.split('#');
+      if (!fileUrl || !hash) return null;
+      let docPromise = docCache.get(fileUrl);
+      if (!docPromise) {
+        docPromise = fetch(fileUrl)
+          .then(r => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+          .then(t => new DOMParser().parseFromString(t, 'text/html'))
+          .catch(() => { docCache.delete(fileUrl); return null; });
+        docCache.set(fileUrl, docPromise);
+      }
+      const doc = await docPromise;
+      if (!doc) return null;
+      const start = doc.getElementById(hash);
+      if (!start) return null;
+
+      const lines = [];
+      let total = 0;
+      const MAX = 480;
+      const isArt = start.classList.contains('art');
+      const isPt = RE_TOP_PT.test(start.textContent.trim());
+      let cur = start;
+      while (cur && lines.length < 8) {
+        const text = cur.textContent.trim();
+        if (cur !== start) {
+          if (cur.tagName === 'H3' || cur.classList.contains('head')) break;
+          if (isArt && cur.classList.contains('art')) break;
+          if (isPt && RE_TOP_PT.test(text)) break;
+        }
+        if (text) {
+          if (total + text.length > MAX) {
+            const remain = MAX - total;
+            lines.push(remain > 24 ? text.slice(0, remain) + '…' : '……（點擊看完整條文）');
+            break;
+          }
+          lines.push(text);
+          total += text.length;
+        }
+        cur = cur.nextElementSibling;
+      }
+      const entry = { title: fallbackTitle || doc.querySelector('h1')?.textContent || '條文原文', lines };
+      refData.set(href, entry);
+      return entry;
+    };
+
+    const SEL = 'a.ref, a.ref-inline, [data-tip-body]';
+    let currentTrigger = null;
+    let hideTimer = null;
+    let reqId = 0;
+
+    const position = anchor => {
+      const rect = anchor.getBoundingClientRect();
+      const pad = 12;
+      const gap = 8;
+      tip.style.left = '0px';
+      tip.style.top = '0px';
+      const tw = tip.offsetWidth;
+      const th = tip.offsetHeight;
+
+      let left = rect.left + rect.width / 2 - tw / 2;
+      left = Math.max(pad, Math.min(left, window.innerWidth - tw - pad));
+
+      const spaceBelow = window.innerHeight - rect.bottom - pad;
+      const spaceAbove = rect.top - pad;
+      let top;
+      if (spaceBelow >= th + gap || spaceBelow >= spaceAbove) {
+        top = Math.min(rect.bottom + gap, window.innerHeight - th - pad);
+      } else {
+        top = Math.max(pad, rect.top - th - gap);
+      }
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+    };
+
+    const renderBody = (title, lines, hint) => {
+      titleEl.textContent = title;
+      hintEl.textContent = hint;
+      bodyEl.replaceChildren(...lines.map(line => {
+        const p = document.createElement('p');
+        p.textContent = line;
+        return p;
+      }));
+    };
+
+    const showFor = async trigger => {
+      clearTimeout(hideTimer);
+      if (currentTrigger && currentTrigger !== trigger) {
+        currentTrigger.removeAttribute('aria-describedby');
+      }
+      currentTrigger = trigger;
+      trigger.setAttribute('aria-describedby', 'ref-tooltip');
+      const myReq = ++reqId;
+
+      if (trigger.dataset.tipBody) {
+        renderBody(
+          trigger.dataset.tipTitle || trigger.textContent.trim(),
+          trigger.dataset.tipBody.split('\n').filter(Boolean),
+          trigger.dataset.tipHint || '點擊查看'
+        );
+        tip.hidden = false;
+        position(trigger);
+        return;
+      }
+
+      const href = trigger.getAttribute('href') || '';
+      const fallbackTitle = trigger.dataset.refTitle || trigger.textContent.trim();
+      const cached = refData.get(href);
+      if (cached) {
+        renderBody(cached.title, cached.lines, '點擊看原文 ↗');
+        tip.hidden = false;
+        position(trigger);
+        return;
+      }
+
+      renderBody(fallbackTitle, ['載入條文原文中…'], '點擊看原文 ↗');
+      tip.hidden = false;
+      position(trigger);
+
+      const loaded = await loadRefLines(href, fallbackTitle);
+      if (myReq !== reqId || currentTrigger !== trigger) return;
+      if (loaded && loaded.lines.length) {
+        renderBody(loaded.title, loaded.lines, '點擊看原文 ↗');
+      } else {
+        renderBody(fallbackTitle, ['無法載入預覽（請透過網站開啟或直接點擊前往條文頁）。'], '點擊看原文 ↗');
+      }
+      position(trigger);
+    };
+
+    const scheduleHide = (delay = 160) => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        tip.hidden = true;
+        if (currentTrigger) {
+          currentTrigger.removeAttribute('aria-describedby');
+          currentTrigger = null;
+        }
+      }, delay);
+    };
+
+    document.addEventListener('mouseover', e => {
+      const tr = e.target.closest?.(SEL);
+      if (!tr) return;
+      if (tr === currentTrigger && !tip.hidden) {
+        clearTimeout(hideTimer);
+        return;
+      }
+      showFor(tr);
+    });
+
+    document.addEventListener('mouseout', e => {
+      const tr = e.target.closest?.(SEL);
+      if (!tr || tr !== currentTrigger) return;
+      if (e.relatedTarget && (tr.contains(e.relatedTarget) || tip.contains(e.relatedTarget))) return;
+      scheduleHide();
+    });
+
+    tip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    tip.addEventListener('mouseleave', e => {
+      if (currentTrigger && e.relatedTarget && currentTrigger.contains(e.relatedTarget)) return;
+      scheduleHide(120);
+    });
+
+    document.addEventListener('focusin', e => {
+      const tr = e.target.closest?.(SEL);
+      if (tr) showFor(tr);
+    });
+
+    document.addEventListener('focusout', e => {
+      const tr = e.target.closest?.(SEL);
+      if (tr && tr === currentTrigger) scheduleHide(80);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !tip.hidden) scheduleHide(0);
+    });
+
+    addEventListener('scroll', () => {
+      if (!tip.hidden && currentTrigger) {
+        const r = currentTrigger.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) scheduleHide(0);
+        else position(currentTrigger);
+      }
+    }, { passive: true });
+  })();
 })();

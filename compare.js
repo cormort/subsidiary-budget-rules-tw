@@ -361,7 +361,23 @@ if (typeof document !== 'undefined') (async () => {
       if (r.type !== 'same') {
         const a = el('a', `yr ${r.type}`, name);
         a.href = `#${sec.id}`;
-        a.title = badge + (ub ? topic(ub, db) : topic(ua, da));
+        const previewUnit = ub || ua;
+        const previewYear = ub ? db.label : da.label;
+        const previewLines = [];
+        let previewLen = 0;
+        for (const para of previewUnit.paras) {
+          if (!para) continue;
+          if (previewLen + para.length > 360) {
+            const leftChars = 360 - previewLen;
+            previewLines.push(leftChars > 24 ? para.slice(0, leftChars) + '…' : '……');
+            break;
+          }
+          previewLines.push(para);
+          previewLen += para.length;
+        }
+        a.dataset.tipTitle = `${previewYear} · ${name}（${badge}）`;
+        a.dataset.tipBody = previewLines.join('\n');
+        a.dataset.tipHint = '點擊跳至該點';
         a.addEventListener('click', e => {
           e.preventDefault();
           sec.scrollIntoView({ behavior: 'smooth', block: 'start' });

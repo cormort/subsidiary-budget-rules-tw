@@ -261,12 +261,14 @@ def cn(s):
 
 
 def locate(kind):
-    """回傳 [(段落序號, 點次標示, 文字)]。"""
+    """回傳 [(段落序號, 點次標示, 文字, 層級)]。"""
     out, path = [], {}
     for n, s in enumerate(lines_of((FT / "txt" / f"{kind}-{YEAR[kind]}.txt").read_text(encoding="utf-8"))):
+        matched_lv = None
         for lv, rx in enumerate(LEVELS[kind]):
             if m := re.match(rx, s):
                 path = {k: v for k, v in path.items() if k < lv} | {lv: m.group(1)}
+                matched_lv = lv
                 break
         else:
             if kind == "zhixing":
@@ -274,24 +276,58 @@ def locate(kind):
         seg = [path[k] for k in sorted(path)]
         if seg and kind == "zhixing":
             seg = [f"第{cn(seg[0])}點"] + [x.translate(str.maketrans("１２３４５６７８９", "123456789")) for x in seg[1:]]
-        out.append((n, "".join(seg), s))
+        out.append((n, "".join(seg), s, matched_lv))
     return out
 
 
-def cite(kind, phrase, where):
-    hit = [(n, lab) for n, lab, s in where[kind] if phrase in s]
+KIND_LABEL = {"gongtong": "共同項目規範", "zhixing": "執行要點"}
+
+
+def excerpt(kind, n, where, max_chars=460):
+    """擷取第 n 段及其下屬子項作為 tooltip 預覽文字。"""
+    rows = where[kind]
+    _, _, first, base_lv = rows[n]
+    lines = [first]
+    total = len(first)
+    # 若為開頭帶冒號的上位條文或具階層編號，往下收錄其子項（最多 4 段、總字數約 max_chars）
+    if base_lv is not None and (first.endswith(("：", ":")) or len(first) < 80):
+        for _, _, text, lv in rows[n + 1 : n + 8]:
+            if lv is not None and lv <= base_lv:
+                break
+            if total + len(text) > max_chars:
+                remain = max_chars - total
+                if remain > 24:
+                    lines.append(text[:remain] + "…")
+                else:
+                    lines.append("……（點擊看完整條文）")
+                break
+            lines.append(text)
+            total += len(text)
+    elif total > max_chars:
+        lines = [first[:max_chars] + "…"]
+    return lines
+
+
+def cite(kind, phrase, where, tips=None):
+    hit = [(n, lab) for n, lab, s, _ in where[kind] if phrase in s]
     if len(hit) != 1 or not hit[0][1]:
         sys.exit(f"{kind}：「{phrase}」出現 {len(hit)} 次，無法定位")
     n, lab = hit[0]
-    return f'<a class="ref" href="fulltext/{kind}-{YEAR[kind]}.html#p{n}">{html.escape(lab)}</a>'
+    href = f"fulltext/{kind}-{YEAR[kind]}.html#p{n}"
+    if tips is not None and href not in tips:
+        tips[href] = {
+            "title": f"{YEAR[kind]}年度 {KIND_LABEL[kind]} · {lab}",
+            "lines": excerpt(kind, n, where),
+        }
+    return f'<a class="ref" href="{href}">{html.escape(lab)}</a>'
 
 
-def cell(kind, rows, where):
+def cell(kind, rows, where, tips):
     out = []
     for who, text, *refs in rows:
         assert refs or not who, text
         tag = f'<b class="who">{html.escape(who)}</b>' if who else ""
-        links = " ".join(cite(kind, r, where) for r in refs)
+        links = " ".join(cite(kind, r, where, tips) for r in refs)
         suffix = f" {links}" if links else ""
         cls = "" if who else ' class="none"'
         out.append(f"<li{cls}>{tag}{html.escape(text)}{suffix}</li>")
@@ -300,12 +336,13 @@ def cell(kind, rows, where):
 
 def main():
     where = {k: locate(k) for k in YEAR}
+    tips = {}
     a, b = YEAR["gongtong"], YEAR["zhixing"]
     body = []
     for i, (cat, items) in enumerate(DATA, 1):
         rows = "".join(
-            f'<tr><th scope="row">{html.escape(n)}</th><td data-h="編列標準（{a}年度）">{cell("gongtong", e, where)}</td>'
-            f'<td data-h="執行限制（{b}年度）">{cell("zhixing", x, where)}</td></tr>\n'
+            f'<tr><th scope="row">{html.escape(n)}</th><td data-h="編列標準（{a}年度）">{cell("gongtong", e, where, tips)}</td>'
+            f'<td data-h="執行限制（{b}年度）">{cell("zhixing", x, where, tips)}</td></tr>\n'
             for n, e, x in items
         )
         body.append(
@@ -317,17 +354,22 @@ def main():
     inner = f"""<section class="page-head">
 <p class="crumbs"><a href="index.html">修正總覽</a> <span class="sep">›</span> <span>管制性項目</span></p>
 <h1>管制性項目：編列標準與執行限制</h1>
-<p class="legend">左欄是編預算時的標準，取自<a href="fulltext/gongtong-{a}.html">{a}年度共同項目編列作業規範</a>；右欄是預算執行時的限制，取自<a href="fulltext/zhixing-{b}.html">{b}年度執行要點</a>（{b + 1}年度尚未發布）。兩欄差一個年度，執行{b}年度預算時，編列標準請看<a href="fulltext/gongtong-{b}.html">{b}年度規範</a>。</p>
+<p class="legend">左欄是編預算時的標準，取自<a href="fulltext/gongtong-{a}.html">{a}年度共同項目編列作業規範</a>；右欄是預算執行時的限制，取自<a href="fulltext/zhixing-{b}.html">{b}年度執行要點</a>（{b + 1}年度尚未發布）。兩欄差一個年度，執行{b}年度預算時，編列標準請看<a href="fulltext/gongtong-{b}.html">{b}年度規範</a>。滑鼠移到點次標籤上可直接預覽原文。</p>
 </section>
 <ul class="notes">
 <li><b>適用對象</b>：業權基金＝營業基金＋作業基金；政事基金＝債務、特別收入（特收）及資本計畫（資本）基金。標「營業」「作業」而未註明中央或地方者，兩者都適用。</li>
-<li><b>特別收入及資本計畫基金的編列標準</b>：未另列者，比照作業基金。{cite("gongtong", "除下列事項外，比照作業基金之規定", where)}</li>
-<li><b>「要點未另列專項限制」</b>不是沒有限制：業權基金配合業務增減調整的收支併決算辦理，{cite("zhixing", "十、營業（業務）收支預算之執行期間", where)}；政事基金已編預算的業務計畫要增加經費，以原計畫預算總額內調整容納為原則。{cite("zhixing", "（三）年度進行中，已編列預算之業務計畫", where)}縣（市）業權基金超支須填表報縣（市）政府核定。{cite("zhixing", "縣（市）各業權基金辦理前項支出之調整", where)}</li>
-<li><b>補辦預算的備查門檻</b>：每筆營業基金3億元以上、作業基金1億元以上，主管機關須於6月及11月底前彙報，核轉立法院或議會備查。{cite("zhixing", "每筆數額營業基金在新臺幣三億元以上者", where)}</li>
+<li><b>特別收入及資本計畫基金的編列標準</b>：未另列者，比照作業基金。{cite("gongtong", "除下列事項外，比照作業基金之規定", where, tips)}</li>
+<li><b>「要點未另列專項限制」</b>不是沒有限制：業權基金配合業務增減調整的收支併決算辦理，{cite("zhixing", "十、營業（業務）收支預算之執行期間", where, tips)}；政事基金已編預算的業務計畫要增加經費，以原計畫預算總額內調整容納為原則。{cite("zhixing", "（三）年度進行中，已編列預算之業務計畫", where, tips)}縣（市）業權基金超支須填表報縣（市）政府核定。{cite("zhixing", "縣（市）各業權基金辦理前項支出之調整", where, tips)}</li>
+<li><b>補辦預算的備查門檻</b>：每筆營業基金3億元以上、作業基金1億元以上，主管機關須於6月及11月底前彙報，核轉立法院或議會備查。{cite("zhixing", "每筆數額營業基金在新臺幣三億元以上者", where, tips)}</li>
 </ul>
 {chr(10).join(body)}"""
     tabs = json.dumps(TABS, ensure_ascii=False)
-    scripts = f'<script src="tabs.js"></script>\n<script>makeTabs([...document.querySelectorAll("main>h2")],{tabs},"管制性項目分類");</script>'
+    ref_json = json.dumps(tips, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    scripts = (
+        f'<script id="ref-data" type="application/json">{ref_json}</script>\n'
+        f'<script src="tabs.js"></script>\n'
+        f'<script>makeTabs([...document.querySelectorAll("main>h2")],{tabs},"管制性項目分類");</script>'
+    )
     doc = page(
         "管制性項目：編列標準與執行限制｜附屬單位預算三規範",
         inner,

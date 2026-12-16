@@ -13,6 +13,28 @@ RE_CHAP = re.compile(rf"^第[\s　]*[{CN_NUM}]+[\s　]*章")
 RE_ART = re.compile(rf"^(第[\s　]*[{CN_NUM}]+[\s　]*條(?:之[{CN_NUM}]+)?)[\s　]*(.*)$")
 RE_HEAD = re.compile(r"^([壹貳參肆伍陸柒捌玖拾]+、|[甲乙丙丁戊己庚辛]、)")
 RE_PART = re.compile(rf"^第[\s　]*[{CN_NUM}]*$")
+RE_ZX_PT = re.compile(r"^([一二三四五六七八九十]+)、")
+RE_BZ_ART = re.compile(r"^第[\s　]*([一二三四五六七八九十]+)[\s　]*條(?![\s　]*之)")
+
+
+def cn_to_int(s):
+    t, _, o = s.rpartition("十") if "十" in s else ("", "", s)
+    d = "一二三四五六七八九"
+    return ((d.index(t) + 1 if t else 1) * 10 if "十" in s else 0) + (d.index(o) + 1 if o else 0)
+
+
+def collect_anchors(kind, lines):
+    """回傳 {點次或條次整數: 段落序號}，供首頁修正表內文點次連到原文與 tooltip。"""
+    rx = RE_ZX_PT if kind == "zhixing" else RE_BZ_ART if kind == "bianzhi" else None
+    if not rx:
+        return {}
+    out = {}
+    for n, s in enumerate(lines):
+        if (m := rx.match(s)):
+            num = cn_to_int(m.group(1))
+            if num not in out:
+                out[num] = n
+    return out
 
 NAV_ITEMS = [
     ("home", "index.html", "修正總覽"),
@@ -125,11 +147,14 @@ def src_link(kind, y):
 
 def build():
     have = {}
+    anchors = {}
     for kind, m in META.items():
         lo, hi = m["range"]
         have[kind] = [y for y in range(lo, hi + 1) if (FT / "txt" / f"{kind}-{y}.txt").exists()]
         for i, y in enumerate(have[kind]):
             lines = lines_of((FT / "txt" / f"{kind}-{y}.txt").read_text(encoding="utf-8"))
+            if kind in ("zhixing", "bianzhi"):
+                anchors[(kind, y)] = collect_anchors(kind, lines)
             alt = m.get("renamed")  # official name differs in years from..to (either end optional)
             name = alt["name"] if alt and alt.get("from", lo) <= y <= alt.get("to", hi) else m["name"]
             title = f"{y}年度　{name}（原始條文）"
@@ -217,7 +242,7 @@ def build():
         extra_scripts=scripts,
     )
     (FT / "index.html").write_text(doc, encoding="utf-8")
-    return have
+    return have, anchors
 
 
 SECTIONS = {  # h2 id prefix in index.html -> kind
@@ -240,7 +265,44 @@ def hero_extra(have):
     )
 
 
-def link_index(have):
+def link_points_in_cell(cell_html, kind, year, pt_map):
+    """將表格說明欄中的本規範點次／條次加上原文連結與 tooltip 標記（避開外部法規與既有連結）。"""
+    if not pt_map:
+        return cell_html
+    unit = "點" if kind == "zhixing" else "條"
+    kind_label = TABS[kind]
+    rx = re.compile(rf"(?<![法例則程案])第(\d+(?:[–\-]\d+)?(?:、\d+(?:[–\-]\d+)?)*){unit}")
+
+    def mk_link(num_str, display):
+        num = int(num_str)
+        if num not in pt_map:
+            return display
+        p = pt_map[num]
+        tip_title = html.escape(f"{year}年度 {kind_label} · 第{num}{unit}")
+        return f'<a class="ref-inline" href="fulltext/{kind}-{year}.html#p{p}" data-ref-title="{tip_title}">{display}</a>'
+
+    def rep_expr(m):
+        body = m.group(1)
+        if body.isdigit():
+            return mk_link(body, m.group(0))
+        linked = re.sub(r"\d+", lambda nm: mk_link(nm.group(0), nm.group(0)), body)
+        return f"第{linked}{unit}"
+
+    parts = re.split(r"(<[^>]+>)", cell_html)
+    in_a = 0
+    for idx, part in enumerate(parts):
+        if part.startswith("<"):
+            low = part.lower()
+            if low.startswith("<a ") or low == "<a>":
+                in_a += 1
+            elif low.startswith("</a"):
+                in_a = max(0, in_a - 1)
+        elif not in_a:
+            parts[idx] = rx.sub(rep_expr, part)
+    return "".join(parts)
+
+
+def link_index(have, anchors):
     p = ROOT / "index.html"
     doc = p.read_text(encoding="utf-8")
     extra = hero_extra(have)
@@ -274,14 +336,34 @@ def link_index(have):
                 def rep(m):
                     row = m.group(0)
                     cells = re.findall(r"<td>(.*?)</td>", row, re.S)
-                    if len(cells) < 3 or "<a " in cells[0]:  # already linked by an earlier run
+                    if len(cells) < 4:
                         return row
                     ym = re.match(r"(?:<strong>)?(\d{3})年", cells[2])
                     if ym and int(ym.group(1)) in ys:
-                        y = ym.group(1)
-                        return row.replace(f"<td>{cells[0]}</td>", f'<td><a href="fulltext/zhixing-{y}.html" title="看{y}年度原始條文">{cells[0]}</a></td>', 1)
+                        y = int(ym.group(1))
+                        if "<a " not in cells[0]:
+                            row = row.replace(f"<td>{cells[0]}</td>", f'<td><a href="fulltext/zhixing-{y}.html" title="看{y}年度原始條文">{cells[0]}</a></td>', 1)
+                        new_desc = link_points_in_cell(cells[3], "zhixing", y, anchors.get(("zhixing", y)))
+                        if new_desc != cells[3]:
+                            row = row.replace(f"<td>{cells[3]}</td>", f"<td>{new_desc}</td>", 1)
                     return row
                 body = re.sub(r"<tr[^>]*>.*?</tr>", rep, body, flags=re.S)
+            elif kind == "bianzhi":
+                def rep_bz(m):
+                    row = m.group(0)
+                    cells = re.findall(r"<td>(.*?)</td>", row, re.S)
+                    if len(cells) < 4:
+                        return row
+                    ym = re.search(r"\b(\d{3})\b", cells[0])
+                    if ym and int(ym.group(1)) in ys:
+                        y = int(ym.group(1))
+                        if "<a " not in cells[0] and cells[0].strip().isdigit():
+                            row = row.replace(f"<td>{cells[0]}</td>", f'<td><a href="fulltext/bianzhi-{y}.html" title="看{y}年度原始條文">{cells[0]}</a></td>', 1)
+                        new_desc = link_points_in_cell(cells[3], "bianzhi", y, anchors.get(("bianzhi", y)))
+                        if new_desc != cells[3]:
+                            row = row.replace(f"<td>{cells[3]}</td>", f"<td>{new_desc}</td>", 1)
+                    return row
+                body = re.sub(r"<tr[^>]*>.*?</tr>", rep_bz, body, flags=re.S)
             else:
                 body = re.sub(
                     r"(<tr>\s*)<td>(\d{3})</td>",
@@ -297,7 +379,7 @@ def link_index(have):
 
 
 if __name__ == "__main__":
-    have = build()
-    link_index(have)
+    have, anchors = build()
+    link_index(have, anchors)
     for k, v in have.items():
         print(k, v)
