@@ -1,0 +1,28 @@
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b6470;--line:#e3e0d8;--accent:#1f5f8b;--mark:#fff3c4;--head:#f1efe9}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e6e6e6;--muted:#a0a7b0;--line:#30343a;--accent:#7cb7e0;--mark:#4a3f12;--head:#202328}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;max-width:1400px;margin:0 auto;padding:32px 24px}
+nav#TOC{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:14px;border-right:1px solid var(--line);padding-right:16px}
+nav#TOC ul{list-style:none;padding-left:12px;margin:4px 0}
+nav#TOC>ul{padding-left:0}
+nav#TOC a{color:var(--muted);text-decoration:none}
+nav#TOC a:hover{color:var(--accent)}
+main{min-width:0}
+h1{font-size:30px;line-height:1.3;margin:0 0 16px}
+h2{font-size:22px;margin:48px 0 12px;padding-top:8px;border-top:2px solid var(--fg)}
+h3{font-size:18px;margin:28px 0 8px}
+a{color:var(--accent)}
+.table-wrap{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--head);position:sticky;top:0;white-space:nowrap}
+td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+mark.added{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
+.downloads{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 24px;font-size:14px}
+.downloads a{border:1px solid var(--line);border-radius:6px;padding:4px 12px;text-decoration:none}
+.legend{font-size:14px;color:var(--muted)}
+footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}nav#TOC{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding-bottom:12px}}
+@media print{nav#TOC,.downloads{display:none}.wrap{display:block}}

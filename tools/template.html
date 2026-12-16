@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$pagetitle$</title>
+<meta name="description" content="附屬單位預算執行要點、中央政府總預算附屬單位預算編製辦法、附屬單位預算共同項目編列作業規範近15年修正整理">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<nav id="TOC" aria-label="目錄"><strong>目錄</strong>
+$table-of-contents$
+</nav>
+<main>
+<div class="downloads"><a href="附屬單位預算三規範近15年修正整理.md" download>下載 Markdown</a><a href="附屬單位預算三規範近15年修正整理.xlsx" download>下載 Excel</a></div>
+<p class="legend">標 <mark class="added">★補</mark> 為115年12月16日補強內容，<mark class="added">★改</mark> 為改正處，均附出處。</p>
+$body$
+<footer>內容整理自行政院主計總處、行政院公報、全國法規資料庫、植根法律網及各機關轉知公文。查不到的年份與文號照實註明，不推測；如需引用請以原始法規文件為準。</footer>
+</main>
+</div>
+<script>
+document.querySelectorAll('main table').forEach(t=>{const w=document.createElement('div');w.className='table-wrap';t.parentNode.insertBefore(w,t);w.appendChild(t)});
+const walk=n=>{for(const c of [...n.childNodes]){if(c.nodeType===3&&/★(補核對|補點次|補|改)/.test(c.nodeValue)){const s=document.createElement('span');s.innerHTML=c.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/★(補核對|補點次|補|改)/g,'<mark class="added">★$$1</mark>');c.replaceWith(s)}else if(c.nodeType===1&&!['SCRIPT','NAV'].includes(c.tagName))walk(c)}};walk(document.querySelector('main'));
+</script>
+</body>
+</html>
