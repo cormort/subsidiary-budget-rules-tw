@@ -45,3 +45,12 @@ footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid va
 .who{font-size:12.5px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-right:6px;font-weight:600;white-space:nowrap}
 .ref{font-size:12.5px;white-space:nowrap}
 @media (max-width:700px){.ctl thead{display:none}.ctl,.ctl tbody,.ctl tr,.ctl th,.ctl td{display:block;width:auto!important}.ctl th{position:static}.ctl td::before{content:attr(data-h);display:block;font-size:12.5px;color:var(--muted)}}
+.tabs{display:flex;gap:4px;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--fg);margin-top:48px;padding-top:8px}
+.tabs button{font:inherit;color:var(--muted);background:none;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;padding:8px 18px;cursor:pointer}
+.tabs button:hover{color:var(--accent)}
+.tabs button[aria-selected=true]{background:var(--fg);color:var(--bg);font-weight:700}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+[role=tabpanel]{scroll-margin-top:56px}
+[role=tabpanel]>h2{border-top:0;margin-top:20px;scroll-margin-top:56px}
+@media (max-width:700px){.tabs button{flex:1;padding:8px 6px;font-size:15px;line-height:1.35}}
+@media print{.tabs{display:none}[role=tabpanel][hidden]{display:block!important;content-visibility:visible!important}}

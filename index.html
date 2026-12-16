@@ -460,6 +460,31 @@ href="https://ws.dgbas.gov.tw/win/dgbas02/seg2/handbook/107編製作業手冊/10
 </div>
 <script>
 document.querySelectorAll('main table').forEach(t=>{const w=document.createElement('div');w.className='table-wrap';t.parentNode.insertBefore(w,t);w.appendChild(t)});
+// 一、二、三節改為分頁標籤；沒有 JavaScript 時照原順序全部顯示
+(()=>{
+const names=['執行要點','編製辦法','共同項目編列作業規範'];
+const heads=['一','二','三'].map(c=>[...document.querySelectorAll('main>h2')].find(h=>h.textContent.startsWith(c+'、')));
+if(heads.some(h=>!h))return;
+const bar=document.createElement('div');bar.className='tabs';bar.setAttribute('role','tablist');bar.setAttribute('aria-label','三種規範');
+heads[0].before(bar);
+let last=bar;
+const tabs=heads.map((h,i)=>{
+  const p=document.createElement('div');p.id='panel-'+(i+1);p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby','tab-'+(i+1));
+  let n=h;while(n&&(n===h||n.tagName!=='H2')){const x=n.nextElementSibling;n.tagName==='HR'?n.remove():p.append(n);n=x}
+  last.after(p);last=p;
+  const b=document.createElement('button');b.type='button';b.id='tab-'+(i+1);b.setAttribute('role','tab');b.setAttribute('aria-controls',p.id);b.textContent=names[i];
+  bar.append(b);
+  b.onclick=()=>{show(i);history.replaceState(null,'','#'+h.id);if(bar.getBoundingClientRect().top<=0)p.scrollIntoView()};
+  p.addEventListener('beforematch',()=>show(i));
+  return {b,p};
+});
+const show=k=>tabs.forEach(({b,p},i)=>{const on=i===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;on?p.removeAttribute('hidden'):p.setAttribute('hidden','until-found')});
+bar.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const t=tabs[(tabs.findIndex(x=>x.b===document.activeElement)+d+3)%3].b;t.focus();t.click()};
+const go=hash=>{const el=hash&&document.getElementById(decodeURIComponent(hash.slice(1)));const k=el?tabs.findIndex(x=>x.p.contains(el)):-1;if(k>=0){show(k);el.scrollIntoView()}};
+show(0);go(location.hash);
+addEventListener('hashchange',()=>go(location.hash));
+document.querySelectorAll('#TOC a').forEach(a=>a.addEventListener('click',()=>go(a.hash)));
+})();
 </script>
 </body>
 </html>
