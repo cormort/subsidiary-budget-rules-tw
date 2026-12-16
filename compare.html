@@ -4,62 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>兩年對照｜附屬單位預算三規範</title>
+<meta name="description" content="逐點並排比對附屬單位預算執行要點、編製辦法、共同項目編列作業規範任兩年度條文差異。">
+<script>try{var t=localStorage.getItem('sbr-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<style>
-:root{--del:#fbdcd8;--ins:#d5efd9}
-@media (prefers-color-scheme:dark){:root{--del:#5a2722;--ins:#1d4a2a}}
-.wrap.single{grid-template-columns:minmax(0,1200px)}
-.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:16px 0}
-.controls label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
-.controls label.chk{display:flex;gap:6px;align-items:center;font-size:15px;color:var(--fg);min-height:38px}
-select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 10px;min-height:38px;max-width:100%}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#jump{margin:12px 0 24px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
-.cell{padding:4px 0;overflow-wrap:anywhere}
-.row.top{position:sticky;top:0;background:var(--bg);border-bottom:2px solid var(--fg);z-index:1}
-.row.top .cell{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;font-weight:700}
-.row.top .legend{font-weight:400}
-.row.head{background:var(--head);font-weight:700;margin-top:24px;padding:2px 10px}
-.row.head+.row.head{margin-top:2px}
-.unit{border-bottom:1px solid var(--line);padding:4px 0 14px;scroll-margin-top:64px}
-.unit h3{font-size:17px;margin:14px 0 4px}
-.badge{font-size:12px;font-weight:400;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin-left:4px;color:var(--muted)}
-del{background:var(--del);text-decoration:line-through}
-ins{background:var(--ins);text-decoration:underline;text-underline-offset:3px}
-.yr.add{background:var(--ins)}.yr.del{background:var(--del)}
-.skip{font-size:13px;color:var(--muted);border-style:dashed;min-height:0;margin:6px 0}
-@media (max-width:700px){
-.row{grid-template-columns:minmax(0,1fr)}
-.row.top .cell+.cell{border-top:1px solid var(--line)}
-.unit{scroll-margin-top:120px}
-.unit .cell::before{content:attr(data-year);display:block;font-size:12px;color:var(--muted)}
-.cell.none{display:none}
-}
-@media print{.controls,#jump,.skip{display:none}.row.top{position:static}}
-</style>
 </head>
-<body>
-<div class="wrap single">
-<main>
-<p class="crumbs"><a href="index.html">修正整理</a> › <a href="fulltext/index.html">各年度原始條文</a> › 兩年對照</p>
-<h1>兩年對照</h1>
-<p>選兩個年度逐點並排。<del>左欄底色加刪除線</del>為刪除的文字，<ins>右欄底色加底線</ins>為新增的文字。</p>
-<div class="controls">
-<label>規範<select id="fam"></select></label>
-<label>左欄<select id="a"></select></label>
-<button type="button" id="swap">左右對調</button>
-<label>右欄<select id="b"></select></label>
-<label class="chk"><input type="checkbox" id="only" checked>只看有變動的部分</label>
+<body data-page="compare">
+<a class="skip-link" href="#main-content">跳至主要內容</a>
+<header class="site-header">
+<div class="site-header-inner">
+<a class="brand" href="index.html">
+<span class="brand-seal" aria-hidden="true">預</span>
+<span class="brand-text">
+<span class="brand-title">附屬單位預算三規範</span>
+<span class="brand-sub">100–116年度修正與條文檢索</span>
+</span>
+</a>
+<nav class="site-nav" aria-label="主導覽">
+<a href="index.html">修正總覽</a>
+<a href="controls.html">管制性項目</a>
+<a href="compare.html" aria-current="page">兩年對照</a>
+<a href="fulltext/index.html">原始條文</a>
+</nav>
+<div class="header-actions">
+<button type="button" class="theme-btn" id="theme-toggle" aria-label="切換深淺色主題">深色</button>
 </div>
+</div>
+</header>
+<div class="wrap single wide">
+<main id="main-content">
+<section class="page-head">
+<p class="crumbs"><a href="index.html">修正總覽</a> <span class="sep">›</span> <a href="fulltext/index.html">各年度原始條文</a> <span class="sep">›</span> <span>兩年對照</span></p>
+<h1>兩年條文對照</h1>
+<p class="legend">任選兩個年度逐點並排比對。<del>左欄刪除線</del>代表刪除的文字，<ins>右欄底線</ins>代表新增的文字，僅全形／半形差異不標示。</p>
+</section>
+<section class="compare-panel" aria-label="比對設定">
+<div class="controls">
+<label>規範種類<select id="fam"></select></label>
+<label>左欄（對照基準）<select id="a"></select></label>
+<button type="button" id="swap" title="交換左右兩欄年度">⇄ 對調</button>
+<label>右欄（比較目標）<select id="b"></select></label>
+<button type="button" id="preset-prev" title="將左欄設為右欄的前一年度">對照前一年</button>
+<label class="chk"><input type="checkbox" id="only" checked>只看有變動的部分</label>
+<button type="button" id="expand-all" hidden>展開全部略過段落</button>
+</div>
+</section>
+<div class="compare-summary">
 <p id="status" role="status">載入中…</p>
-<div id="jump" class="years"></div>
+<div id="stats" class="stats-bar" aria-label="變動統計"></div>
+</div>
+<div id="jump" class="years" aria-label="快速跳至變動點次"></div>
 <div id="out"></div>
-<noscript><p>本頁需要 JavaScript。也可直接看<a href="fulltext/index.html">各年度原始條文</a>。</p></noscript>
+<noscript><p class="empty-state">本頁需要 JavaScript 才能進行逐字比對。也可直接檢視<a href="fulltext/index.html">各年度原始條文</a>。</p></noscript>
 <footer>本頁由程式逐字比對各年度原始條文產生，不是官方修正對照表；點次移動係依文字相似度配對，僅全形、半形之差異不標示。如需引用請以原始法規文件為準。</footer>
 </main>
 </div>
 <script src="compare.js"></script>
+<script src="site.js"></script>
 </body>
 </html>

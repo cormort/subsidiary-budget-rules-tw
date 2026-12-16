@@ -8,8 +8,7 @@ import html, json, pathlib, re, sys
 from build_fulltext import ROOT, FT, lines_of, page
 
 YEAR = {"gongtong": 116, "zhixing": 115}
-ALL, YQ, ZS = "各基金", "業權基金", "政事基金"
-C, L = "中央", "地方"
+ALL, YQ, ZS, L = "各基金", "業權基金", "政事基金", "地方"
 NONE = [("", "要點未另列專項限制。", )]
 SAME = "準用作業基金規定。"
 BOTH = "現職員工（包括正式員額"
@@ -291,9 +290,11 @@ def cell(kind, rows, where):
     out = []
     for who, text, *refs in rows:
         assert refs or not who, text
-        tag = f'<b class="who">{who}</b>' if who else ""
+        tag = f'<b class="who">{html.escape(who)}</b>' if who else ""
         links = " ".join(cite(kind, r, where) for r in refs)
-        out.append(f'<li{"" if who else " class=none"}>{tag}{html.escape(text)} {links}</li>')
+        suffix = f" {links}" if links else ""
+        cls = "" if who else ' class="none"'
+        out.append(f"<li{cls}>{tag}{html.escape(text)}{suffix}</li>")
     return f"<ul>{''.join(out)}</ul>"
 
 
@@ -302,12 +303,22 @@ def main():
     a, b = YEAR["gongtong"], YEAR["zhixing"]
     body = []
     for i, (cat, items) in enumerate(DATA, 1):
-        rows = "".join(f'<tr><th scope="row">{n}</th><td data-h="編列標準（{a}年度）">{cell("gongtong", e, where)}</td>'
-                       f'<td data-h="執行限制（{b}年度）">{cell("zhixing", x, where)}</td></tr>\n' for n, e, x in items)
-        body.append(f'<h2 id="c{i}">{cat}</h2>\n<table class="ctl"><thead><tr><th scope="col">項目</th><th scope="col">編列標準（{a}年度）</th>'
-                    f'<th scope="col">執行限制（{b}年度）</th></tr></thead><tbody>\n{rows}</tbody></table>')
-    inner = f"""<h1>管制性項目：編列標準與執行限制</h1>
-<p>左欄是編預算時的標準，取自<a href="fulltext/gongtong-{a}.html">{a}年度共同項目編列作業規範</a>；右欄是預算執行時的限制，取自<a href="fulltext/zhixing-{b}.html">{b}年度執行要點</a>（{b + 1}年度尚未發布）。兩欄差一個年度，執行{b}年度預算時，編列標準請看<a href="fulltext/gongtong-{b}.html">{b}年度規範</a>。</p>
+        rows = "".join(
+            f'<tr><th scope="row">{html.escape(n)}</th><td data-h="編列標準（{a}年度）">{cell("gongtong", e, where)}</td>'
+            f'<td data-h="執行限制（{b}年度）">{cell("zhixing", x, where)}</td></tr>\n'
+            for n, e, x in items
+        )
+        body.append(
+            f'<h2 id="c{i}">{html.escape(cat)}</h2>\n'
+            f'<div class="table-wrap"><table class="ctl"><thead><tr><th scope="col">項目</th>'
+            f'<th scope="col">編列標準（{a}年度）</th><th scope="col">執行限制（{b}年度）</th></tr></thead>'
+            f"<tbody>\n{rows}</tbody></table></div>"
+        )
+    inner = f"""<section class="page-head">
+<p class="crumbs"><a href="index.html">修正總覽</a> <span class="sep">›</span> <span>管制性項目</span></p>
+<h1>管制性項目：編列標準與執行限制</h1>
+<p class="legend">左欄是編預算時的標準，取自<a href="fulltext/gongtong-{a}.html">{a}年度共同項目編列作業規範</a>；右欄是預算執行時的限制，取自<a href="fulltext/zhixing-{b}.html">{b}年度執行要點</a>（{b + 1}年度尚未發布）。兩欄差一個年度，執行{b}年度預算時，編列標準請看<a href="fulltext/gongtong-{b}.html">{b}年度規範</a>。</p>
+</section>
 <ul class="notes">
 <li><b>適用對象</b>：業權基金＝營業基金＋作業基金；政事基金＝債務、特別收入（特收）及資本計畫（資本）基金。標「營業」「作業」而未註明中央或地方者，兩者都適用。</li>
 <li><b>特別收入及資本計畫基金的編列標準</b>：未另列者，比照作業基金。{cite("gongtong", "除下列事項外，比照作業基金之規定", where)}</li>
@@ -315,12 +326,19 @@ def main():
 <li><b>補辦預算的備查門檻</b>：每筆營業基金3億元以上、作業基金1億元以上，主管機關須於6月及11月底前彙報，核轉立法院或議會備查。{cite("zhixing", "每筆數額營業基金在新臺幣三億元以上者", where)}</li>
 </ul>
 {chr(10).join(body)}"""
-    doc = page("管制性項目：編列標準與執行限制｜附屬單位預算三規範", inner, depth=0)
-    doc = doc.replace('<a href="index.html">修正整理</a> › <a href="index.html">各年度原始條文</a>', '<a href="index.html">修正整理</a> › 管制性項目')
-    doc = doc.replace("原始條文照錄自標示之出處，僅調整換行；如需引用請以原始法規文件為準。", "本頁為條文摘要，不是官方彙編；點各條後面的點次可看原文。如需引用請以原始法規文件為準。")
-    doc = doc.replace('class="wrap single"', 'class="wrap single wide"')
     tabs = json.dumps(TABS, ensure_ascii=False)
-    doc = doc.replace("</body>", f'<script src="tabs.js"></script>\n<script>makeTabs([...document.querySelectorAll("main>h2")],{tabs},"管制性項目分類");</script>\n</body>')
+    scripts = f'<script src="tabs.js"></script>\n<script>makeTabs([...document.querySelectorAll("main>h2")],{tabs},"管制性項目分類");</script>'
+    doc = page(
+        "管制性項目：編列標準與執行限制｜附屬單位預算三規範",
+        inner,
+        depth=0,
+        active="controls",
+        page_type="controls",
+        footer="本頁為條文摘要，不是官方彙編；點各條後面的點次可看原文。如需引用請以原始法規文件為準。",
+        wrap_class="wrap single wide",
+        description="整理用人福利、差旅宣導、委外補助、車輛房舍與資本債務等管制性項目之編列標準與執行限制對照。",
+        extra_scripts=scripts,
+    )
     (ROOT / "controls.html").write_text(doc, encoding="utf-8")
     print("controls.html", sum(len(i) for _, i in DATA), "項")
 
