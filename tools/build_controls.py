@@ -4,7 +4,7 @@
 每一條為 (適用對象, 摘要, 條文原文片段…)。片段必須在該年度條文中唯一出現，否則中止；
 點次與連結由片段所在位置推得，不手寫。改用新年度時改 YEAR，再逐條核對摘要。
 """
-import html, pathlib, re, sys
+import html, json, pathlib, re, sys
 from build_fulltext import ROOT, FT, lines_of, page
 
 YEAR = {"gongtong": 116, "zhixing": 115}
@@ -246,6 +246,9 @@ DATA = [
 ]),
 ]
 
+TABS = ["用人福利", "差旅宣導", "委外補助", "車輛房舍", "資本債務"]  # 依 DATA 順序
+assert len(TABS) == len(DATA)
+
 LEVELS = {  # 由外而內；遇到某層就清掉更內層
  "gongtong": [r"([壹貳參肆伍])、", r"([甲乙丙丁戊])、", r"([一二三四五六七八九十]+)、", r"(\([一二三四五六七八九十]+\))", r"(\d+)、", r"(\(\d+\))", r"([①-⑳])", r"([A-Z])\.", r"([a-z])\."],
  "zhixing": [r"([一二三四五六七八九十]+)、", r"(（[一二三四五六七八九十]+）)", r"([１-９]+)、", r"(（[１-９]+）)"],
@@ -297,9 +300,8 @@ def cell(kind, rows, where):
 def main():
     where = {k: locate(k) for k in YEAR}
     a, b = YEAR["gongtong"], YEAR["zhixing"]
-    body, nav = [], []
+    body = []
     for i, (cat, items) in enumerate(DATA, 1):
-        nav.append(f'<a class="yr" href="#c{i}">{cat}</a>')
         rows = "".join(f'<tr><th scope="row">{n}</th><td data-h="編列標準（{a}年度）">{cell("gongtong", e, where)}</td>'
                        f'<td data-h="執行限制（{b}年度）">{cell("zhixing", x, where)}</td></tr>\n' for n, e, x in items)
         body.append(f'<h2 id="c{i}">{cat}</h2>\n<table class="ctl"><thead><tr><th scope="col">項目</th><th scope="col">編列標準（{a}年度）</th>'
@@ -312,12 +314,13 @@ def main():
 <li><b>「要點未另列專項限制」</b>不是沒有限制：業權基金配合業務增減調整的收支併決算辦理，{cite("zhixing", "十、營業（業務）收支預算之執行期間", where)}；政事基金已編預算的業務計畫要增加經費，以原計畫預算總額內調整容納為原則。{cite("zhixing", "（三）年度進行中，已編列預算之業務計畫", where)}縣（市）業權基金超支須填表報縣（市）政府核定。{cite("zhixing", "縣（市）各業權基金辦理前項支出之調整", where)}</li>
 <li><b>補辦預算的備查門檻</b>：每筆營業基金3億元以上、作業基金1億元以上，主管機關須於6月及11月底前彙報，核轉立法院或議會備查。{cite("zhixing", "每筆數額營業基金在新臺幣三億元以上者", where)}</li>
 </ul>
-<p class="years">{"".join(nav)}</p>
 {chr(10).join(body)}"""
     doc = page("管制性項目：編列標準與執行限制｜附屬單位預算三規範", inner, depth=0)
     doc = doc.replace('<a href="index.html">修正整理</a> › <a href="index.html">各年度原始條文</a>', '<a href="index.html">修正整理</a> › 管制性項目')
     doc = doc.replace("原始條文照錄自標示之出處，僅調整換行；如需引用請以原始法規文件為準。", "本頁為條文摘要，不是官方彙編；點各條後面的點次可看原文。如需引用請以原始法規文件為準。")
     doc = doc.replace('class="wrap single"', 'class="wrap single wide"')
+    tabs = json.dumps(TABS, ensure_ascii=False)
+    doc = doc.replace("</body>", f'<script src="tabs.js"></script>\n<script>makeTabs([...document.querySelectorAll("main>h2")],{tabs},"管制性項目分類");</script>\n</body>')
     (ROOT / "controls.html").write_text(doc, encoding="utf-8")
     print("controls.html", sum(len(i) for _, i in DATA), "項")
 

@@ -54,3 +54,4 @@ footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid va
 [role=tabpanel]>h2{border-top:0;margin-top:20px;scroll-margin-top:56px}
 @media (max-width:700px){.tabs button{flex:1;padding:8px 6px;font-size:15px;line-height:1.35}}
 @media print{.tabs{display:none}[role=tabpanel][hidden]{display:block!important;content-visibility:visible!important}}
+@media (max-width:700px){.tabs:has(button:nth-child(5)) button{font-size:14px;padding:8px 1px;white-space:nowrap}}
