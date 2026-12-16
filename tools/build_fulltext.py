@@ -31,16 +31,16 @@ def lines_of(txt):
 
 def body_html(lines):
     parts = []
-    for s in lines:
+    for n, s in enumerate(lines):  # id 供 controls.html 連到段落
         e = html.escape(s)
         if RE_CHAP.match(s):
-            parts.append(f"<h3>{e}</h3>")
+            parts.append(f'<h3 id="p{n}">{e}</h3>')
         elif (m := RE_ART.match(s)):
-            parts.append(f'<p class="art"><strong>{html.escape(m.group(1))}</strong>{"　" + html.escape(m.group(2)) if m.group(2) else ""}</p>')
+            parts.append(f'<p id="p{n}" class="art"><strong>{html.escape(m.group(1))}</strong>{"　" + html.escape(m.group(2)) if m.group(2) else ""}</p>')
         elif RE_HEAD.match(s) and len(s) < 40:
-            parts.append(f"<p class=\"head\"><strong>{e}</strong></p>")
+            parts.append(f'<p id="p{n}" class="head"><strong>{e}</strong></p>')
         else:
-            parts.append(f"<p>{e}</p>")
+            parts.append(f'<p id="p{n}">{e}</p>')
     return "\n".join(parts)
 
 
