@@ -22,11 +22,6 @@ NAV_ITEMS = [
 ]
 
 THEME_INIT = "<script>try{var t=localStorage.getItem('sbr-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>"
-FONTS_HTML = (
-    '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
-    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-    '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">'
-)
 
 
 def lines_of(txt):
@@ -104,7 +99,6 @@ def page(
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title>{desc_tag}
 {THEME_INIT}
-{FONTS_HTML}
 <link rel="stylesheet" href="{up}style.css">
 </head>
 <body data-page="{html.escape(page_type)}">
