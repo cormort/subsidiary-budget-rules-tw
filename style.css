@@ -26,3 +26,12 @@ mark.added{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
 footer{color:var(--muted);font-size:13px;margin-top:48px;border-top:1px solid var(--line);padding-top:12px}
 @media (max-width:900px){.wrap{grid-template-columns:1fr}nav#TOC{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding-bottom:12px}}
 @media print{nav#TOC,.downloads{display:none}.wrap{display:block}}
+.wrap.single{grid-template-columns:minmax(0,900px);justify-content:center}
+.crumbs{font-size:14px;color:var(--muted)}
+.fulltext p{margin:.35em 0}
+.fulltext p.art{margin-top:.9em}
+.fulltext h3{margin-top:1.6em}
+.pager{display:flex;justify-content:space-between;font-size:14px}
+.years{display:flex;flex-wrap:wrap;gap:8px}
+.yr{display:inline-block;min-width:3.2em;text-align:center;border:1px solid var(--line);border-radius:6px;padding:2px 8px;text-decoration:none;font-variant-numeric:tabular-nums}
+.yr.miss{color:var(--muted);opacity:.55}

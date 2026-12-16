@@ -4,13 +4,14 @@
 
 - 網頁：`index.html`（GitHub Pages）
 - 原始資料：`附屬單位預算三規範近15年修正整理.md`、`附屬單位預算三規範近15年修正整理.xlsx`
+- 各年度原始條文：`fulltext/`（純文字放在 `fulltext/txt/`，出處列在 `tools/fulltext_meta.json`）
 
 ## 更新網頁
 
-修改 Markdown 後重建：
+修改 Markdown 或 `fulltext/txt/` 後重建（需要 pandoc 與 python3）：
 
 ```
-pandoc 附屬單位預算三規範近15年修正整理.md -f gfm -t html5 --standalone \
-  --template=tools/template.html --toc --toc-depth=3 \
-  --metadata pagetitle="附屬單位預算三規範近15年修正整理" -o index.html
+sh tools/build.sh
 ```
+
+新增某年度原始條文：把純文字存成 `fulltext/txt/<種類>-<年度>.txt`（種類為 `zhixing` 執行要點、`bianzhi` 編製辦法、`gongtong` 共同項目規範），在 `tools/fulltext_meta.json` 補上出處，再重建。
