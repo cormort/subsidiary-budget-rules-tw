@@ -138,7 +138,7 @@ def link_index(have):
                     cells = re.findall(r"<td>(.*?)</td>", row, re.S)
                     if len(cells) < 3:
                         return row
-                    ym = re.match(r"(\d{3})年", cells[2])
+                    ym = re.match(r"(?:<strong>)?(\d{3})年", cells[2])
                     if ym and int(ym.group(1)) in ys:
                         y = ym.group(1)
                         return row.replace(f"<td>{cells[0]}</td>", f'<td><a href="fulltext/zhixing-{y}.html">{cells[0]}</a></td>', 1)
