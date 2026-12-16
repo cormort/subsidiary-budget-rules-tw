@@ -136,7 +136,7 @@ def link_index(have):
                 def rep(m):
                     row = m.group(0)
                     cells = re.findall(r"<td>(.*?)</td>", row, re.S)
-                    if len(cells) < 3:
+                    if len(cells) < 3 or "<a " in cells[0]:  # already linked by an earlier run
                         return row
                     ym = re.match(r"(?:<strong>)?(\d{3})年", cells[2])
                     if ym and int(ym.group(1)) in ys:
