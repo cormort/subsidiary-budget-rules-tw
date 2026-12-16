@@ -19,7 +19,6 @@ th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;verti
 th{background:var(--head);position:sticky;top:0;white-space:nowrap}
 td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
-mark.added{background:var(--mark);color:inherit;padding:0 2px;border-radius:2px}
 .downloads{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 24px;font-size:14px}
 .downloads a{border:1px solid var(--line);border-radius:6px;padding:4px 12px;text-decoration:none}
 .legend{font-size:14px;color:var(--muted)}

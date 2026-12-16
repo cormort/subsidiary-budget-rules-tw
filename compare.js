@@ -7,6 +7,12 @@ const RE_PT = new RegExp(`^([${CN}]+)、(.*)$`);
 // 比對時忽略全形／半形差異（１與1、％與%），顯示仍用原文
 const key = s => [...s].map(c => { const k = c.normalize('NFKC'); return k.length === 1 ? k : c; }).join('');
 
+// 中文數字轉阿拉伯數字（1–99）：第十二點 → 第12點
+const arabic = s => s.replace(/[一二三四五六七八九十]+/g, c => {
+  const d = x => '一二三四五六七八九'.indexOf(x) + 1, [t, o] = c.includes('十') ? c.split('十') : ['', c];
+  return (c.includes('十') ? (d(t || '一')) * 10 : 0) + (o ? d(o) : 0);
+});
+
 const isSub = no => /^[甲乙丙丁戊己庚辛]$|節$/.test(no);
 
 /** 把一份條文的段落切成單元：章節標題（head）或點／條。第一個標題前的名稱、日期、文號另存。 */
@@ -123,7 +129,7 @@ function compareParas(a, b) {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { parse, compare, compareParas, diffChars, key };
+if (typeof module !== 'undefined') module.exports = { arabic, parse, compare, compareParas, diffChars, key };
 
 if (typeof document !== 'undefined') (async () => {
   const $ = id => document.getElementById(id);
@@ -160,7 +166,7 @@ if (typeof document !== 'undefined') (async () => {
     parse([...d.querySelectorAll('.fulltext > *')].map(n => n.textContent), docs[id].kind === 'bianzhi'))
     .catch(e => { delete cache[id]; throw e; });
 
-  const unitName = (u, d) => u.head ? u.no : d.kind === 'bianzhi' ? u.no : d.kind === 'gongtong' ? u.path + u.no : `第${u.no}點`;
+  const unitName = (u, d) => u.head ? u.no : d.kind === 'bianzhi' ? arabic(u.no) : d.kind === 'gongtong' ? u.path + u.no : `第${arabic(u.no)}點`;
   // 共同項目規範的項次每節重編，另附項目名稱
   const topic = (u, d) => d.kind === 'gongtong' ? `　${u.paras[0].split(/[：，。【（]/)[0].slice(0, 20)}` : '';
   const cell = (side, label, kids) => { const c = el('div', `cell ${side}`, ...kids); c.dataset.year = label; if (!kids.length) c.classList.add('none'); return c; };

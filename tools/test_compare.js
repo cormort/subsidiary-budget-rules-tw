@@ -11,11 +11,12 @@ const load = id => {
 };
 const changed = (a, b) => C.compare(load(a), load(b)).filter(r => !r.head && r.type !== 'same').map(r => num((r.b || r.a).no)).sort((x, y) => x - y);
 const range = s => s.split(',').flatMap(x => { const [p, q] = x.split('-').map(Number); return q ? Array.from({ length: q - p + 1 }, (_, i) => p + i) : [p]; });
-// 103：整理表原列 9,11,12,33,38,43，所述內容經比對條文實為下列點次
+// 103：年報列 9,11,12,33,38,43，與條文不符，此處為條文比對結果
 const KNOWN = { 101: '9,11,21,24,25,39,41', 103: '9,11,14,25,36,37', 104: '9,11,13,36,40', 105: '3,6,8,9,11-17,20,21,24,25,28,31-33,35-38,40', 106: '11,37',
   109: '2,8,10,12,26,33-35,37,40,41,43', 110: '4,7,8,10-27,29,30,33,35,37,39-41,43', 111: '4,10-12,14,19,22,24-26,39,44', 115: '12,13,16,26,37,40' };
 module.exports = { load, changed, range, KNOWN, num };
 if (require.main === module) {
+  assert.deepStrictEqual(['第九點', '第十點', '第十二點', '第二十點', '第四十九點'].map(C.arabic), ['第9點', '第10點', '第12點', '第20點', '第49點']);
   let bad = 0;
   for (const [y, s] of Object.entries(KNOWN)) {
     const got = changed(`zhixing-${y - 1}`, `zhixing-${y}`), want = range(s);
