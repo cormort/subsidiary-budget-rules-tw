@@ -14,4 +14,4 @@
 sh tools/build.sh
 ```
 
-新增某年度原始條文：把純文字存成 `fulltext/txt/<種類>-<年度>.txt`（種類為 `zhixing` 執行要點、`bianzhi` 編製辦法、`gongtong` 共同項目規範），在 `tools/fulltext_meta.json` 補上出處，再重建。
+新增某年度原始條文：把純文字存成 `fulltext/txt/<種類>-<年度>.txt`（種類為 `zhixing` 執行要點、`difang` 100–106年度地方版執行要點、`bianzhi` 編製辦法、`gongtong` 共同項目規範），在 `tools/fulltext_meta.json` 補上出處，再重建。
