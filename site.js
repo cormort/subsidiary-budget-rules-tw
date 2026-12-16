@@ -196,7 +196,7 @@
       if (txt.includes('作業') || txt.includes('大學')) return 'ops';
       if (txt.includes('業權')) return 'yq';
       if (txt.includes('政事')) return 'zs';
-      if (txt.includes('特收') || txt.includes('資本')) return 'sp';
+      if (txt.includes('特收') || txt.includes('資本') || txt.includes('債務')) return 'sp';
       return '';
     };
     document.querySelectorAll('.ctl .who').forEach(b => {
@@ -211,7 +211,7 @@
         { id: 'all', label: '全部基金', test: () => true },
         { id: 'biz', label: '營業基金', test: t => /營業|業權|各基金|^地方$/.test(t) },
         { id: 'ops', label: '作業基金', test: t => /作業|業權|各基金|大學|^地方$/.test(t) },
-        { id: 'zs', label: '政事／特收／資本', test: t => /政事|特收|資本|各基金|教育發展|^地方$/.test(t) },
+        { id: 'zs', label: '政事／債務／特收／資本', test: t => /政事|債務|特收|資本|各基金|教育發展|^地方$/.test(t) },
         { id: 'central', label: '中央適用', test: t => !/地方|縣市/.test(t) },
         { id: 'local', label: '地方適用', test: t => !/中央|國立大學/.test(t) },
       ];

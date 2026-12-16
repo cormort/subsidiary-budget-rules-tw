@@ -19,7 +19,7 @@ const isSub = no => /^[甲乙丙丁戊己庚辛]$|節$/.test(no);
 /** 把一份條文的段落切成單元：章節標題（head）或點／條。第一個標題前的名稱、日期、文號另存。 */
 function parse(lines, isArticle) {
   const units = [], pre = [];
-  let path = [];
+  let path = [], lastPt = 0, hasPtInHead = false;
   for (const raw of lines) {
     const s = raw.replace(/\s+/g, '');
     if (!s) continue;
@@ -28,10 +28,20 @@ function parse(lines, isArticle) {
       const no = m[1].replace('、', '');
       path = isSub(no) ? [path[0], no] : [no];
       units.push({ head: true, no, paras: [m[2].replace(/：$/, '')] });
+      hasPtInHead = false;
     } else if (!units.length) {
       pre.push(s);
-    } else if ((m = (isArticle ? RE_ART : RE_PT).exec(s))) {
+    } else if (isArticle && (m = RE_ART.exec(s))) {
       units.push({ head: false, no: m[1], path: path.join(''), paras: [m[2]] });
+    } else if (!isArticle && (m = RE_PT.exec(s))) {
+      const n = Number(arabic(m[1]));
+      if ((!hasPtInHead && n === 1) || n === lastPt + 1) {
+        units.push({ head: false, no: m[1], path: path.join(''), paras: [m[2]] });
+        lastPt = n;
+        hasPtInHead = true;
+      } else {
+        units[units.length - 1].paras.push(s);
+      }
     } else {
       units[units.length - 1].paras.push(s);
     }
@@ -57,9 +67,16 @@ function similarity(a, b, ga, gb) {
 }
 
 /** 保持順序的最佳配對，回傳 [i|null, j|null][]。可配對的最低相似度為 min。 */
-function align(A, B, min, same = () => true) {
+function align(A, B, min, same = () => true, altA = null, altB = null) {
   const ga = A.map(grams), gb = B.map(grams), n = A.length, m = B.length;
-  const sim = A.map((a, i) => B.map((b, j) => (same(i, j) ? similarity(a, b, ga[i], gb[j]) : 0)));
+  const gaa = altA && altA.map(s => (s ? grams(s) : null));
+  const gbb = altB && altB.map(s => (s ? grams(s) : null));
+  const sim = A.map((a, i) => B.map((b, j) => {
+    if (!same(i, j)) return 0;
+    let s = similarity(a, b, ga[i], gb[j]);
+    if (gaa && gaa[i] && gbb[j]) s = Math.max(s, similarity(altA[i], altB[j], gaa[i], gbb[j]));
+    return s;
+  }));
   const D = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
   for (let i = n - 1; i >= 0; i--) {
     for (let j = m - 1; j >= 0; j--) {
@@ -118,7 +135,12 @@ function diffChars(a, b) {
 /** 比對兩份條文，回傳依序的列：{type, a, b, head, moved}。type：same／edit／add／del；moved 表示移列。 */
 function compare(A, B) {
   const ua = A.units, ub = B.units;
-  const { pairs, sim } = align(ua.map(u => u.key), ub.map(u => u.key), 0.3, (i, j) => ua[i].head === ub[j].head);
+  const headTitle = u => (u.head ? key((u.paras.find(Boolean) || '').replace(/【.*$/, '')) : '');
+  const { pairs, sim } = align(
+    ua.map(u => u.key), ub.map(u => u.key), 0.3,
+    (i, j) => ua[i].head === ub[j].head,
+    ua.map(headTitle), ub.map(headTitle)
+  );
   // 順序對調的點：剩下未配對者再以高相似度互配
   const left = pairs.filter(p => p[1] === null).map(p => p[0]);
   const moved = new Map();
