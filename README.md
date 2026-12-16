@@ -17,3 +17,13 @@ sh tools/build.sh
 ```
 
 新增某年度原始條文：把純文字存成 `fulltext/txt/<種類>-<年度>.txt`（種類為 `zhixing` 執行要點、`difang` 100–106年度地方版執行要點、`bianzhi` 編製辦法、`gongtong` 共同項目規範），在 `tools/fulltext_meta.json` 把該種類的 `range` 結束年度改為新年度（沒改的話新年度不會出現），並在 `src` 補上出處，再重建。「兩年對照」會自動出現新年度；首頁整理表與 `tools/build_controls.py` 的管制性項目摘要需人工更新。
+
+### 用 Claude Code 更新
+
+`tools/budget-rules-add-year-skill/` 是新增年度的 skill，涵蓋取得檔案、轉文字、檢查、更新與發布。把專案放在 `~/Dev/Work/`，再建立連結即可使用：
+
+```
+ln -s ~/Dev/Work/subsidiary-budget-rules-tw/tools/budget-rules-add-year-skill ~/.claude/skills/budget-rules-add-year
+```
+
+其中的檢查腳本可單獨執行：`node tools/budget-rules-add-year-skill/check.js . zhixing 115`
