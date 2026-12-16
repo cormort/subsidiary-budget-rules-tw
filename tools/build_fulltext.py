@@ -6,6 +6,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FT = ROOT / "fulltext"
 META = json.loads((ROOT / "tools" / "fulltext_meta.json").read_text(encoding="utf-8"))
 GAZ = "https://gazette.nat.gov.tw/egFront/detail.do?metaid={}&log=detailLog"
+TABS = {"zhixing": "執行要點", "bianzhi": "編製辦法", "gongtong": "共同項目規範", "difang": "縣市版執行要點"}  # 總覽頁標籤與順序
+assert set(TABS) == set(META)
 CN_NUM = "一二三四五六七八九十百零"
 RE_CHAP = re.compile(rf"^第[\s　]*[{CN_NUM}]+[\s　]*章")
 RE_ART = re.compile(rf"^(第[\s　]*[{CN_NUM}]+[\s　]*條(?:之[{CN_NUM}]+)?)[\s　]*(.*)$")
@@ -96,7 +98,8 @@ def build():
             (FT / f"{kind}-{y}.html").write_text(page(title, inner), encoding="utf-8")
 
     sec = []
-    for kind, m in META.items():
+    for kind in TABS:
+        m = META[kind]
         lo, hi = m["range"]
         cells = []
         for y in range(lo, hi + 1):
@@ -108,10 +111,13 @@ def build():
         miss_txt = ("全部年度均已收錄。" if not missing else
                     f"尚未取得全文：{missing[0]}–{missing[-1]}年度" if missing == list(range(missing[0], missing[-1] + 1))
                     else "尚未取得全文：" + "、".join(map(str, missing)) + "年度")
-        sec.append(f"<h2>{html.escape(m['name'])}（{lo}–{hi}年度）</h2>\n<p class=\"legend\">{html.escape(m['note'])}</p>\n"
+        sec.append(f"<h2 id=\"{kind}\">{html.escape(m['name'])}（{lo}–{hi}年度）</h2>\n<p class=\"legend\">{html.escape(m['note'])}</p>\n"
                    f'<p class="years">{"".join(cells)}</p>\n<p>{miss_txt}灰色年度為尚未取得，取得後補上。</p>')
     inner = "<h1>各年度原始條文</h1>\n<p>點年度看該年度全文。比對表中的年度也可直接點進來。要看兩個年度差在哪裡，請用<a href=\"../compare.html\">兩年對照</a>。</p>\n" + "\n".join(sec)
-    (FT / "index.html").write_text(page("各年度原始條文｜附屬單位預算三規範", inner), encoding="utf-8")
+    doc = page("各年度原始條文｜附屬單位預算三規範", inner)
+    names = json.dumps(list(TABS.values()), ensure_ascii=False)
+    doc = doc.replace("</body>", f'<script src="../tabs.js"></script>\n<script>makeTabs([...document.querySelectorAll("main>h2")],{names},"規範種類");</script>\n</body>')
+    (FT / "index.html").write_text(doc, encoding="utf-8")
     return have
 
 
