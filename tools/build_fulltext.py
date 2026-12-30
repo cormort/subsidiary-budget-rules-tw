@@ -366,7 +366,7 @@ def link_index(have, anchors):
                 body = re.sub(r"<tr[^>]*>.*?</tr>", rep_bz, body, flags=re.S)
             else:
                 body = re.sub(
-                    r"(<tr>\s*)<td>(\d{3})</td>",
+                    r"(<tr[^>]*>\s*)<td>(\d{3})</td>",
                     lambda m: (
                         f'{m.group(1)}<td><a href="fulltext/{kind}-{m.group(2)}.html" title="看{m.group(2)}年度原始條文">{m.group(2)}</a></td>'
                         if int(m.group(2)) in ys
